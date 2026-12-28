@@ -888,19 +888,9 @@ function writeTap(ctx, out, t) { // ピッ(メニューなどのボタン用。�
   chip(ctx, out, t, 880, 0.045, 0.12, 0.5);
 }
 
-// スマホをブルッと震わせる。できない端末では何も起きない
+// スマホをブルッと震わせる。Androidだけで動く(iPhoneのブラウザには、振動の命令がない)
 function buzz(ms) {
-  try {
-    if (navigator.vibrate) { navigator.vibrate(ms); return; } // Android
-    // iPhone には振動の命令がないので、「スイッチを切りかえたときの感触」を借りる(iOSの版によっては効かない)
-    const box = el('input', { type: 'checkbox', switch: '' });
-    if (!('switch' in box)) return;
-    const label = el('label', { 'aria-hidden': 'true' }, box);
-    label.style.display = 'none';
-    document.body.append(label);
-    label.click();
-    label.remove();
-  } catch (e) { /* 震えなくても困らない */ }
+  try { navigator.vibrate(ms); } catch (e) { /* 震えない端末 */ }
 }
 
 let audio = null;
@@ -1251,6 +1241,9 @@ document.addEventListener('click', (e) => {
   playTap();
   buzz(15);
 }, true);
+
+// iPhoneでは、これがないと「押している間だけへこむ」が効かないことがある
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 // 端末の向きを変えたときに、絵の高さを合わせ直す
 window.addEventListener('resize', () => { if (view === 'home') alignCards(); });
