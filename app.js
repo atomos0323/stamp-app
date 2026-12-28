@@ -571,7 +571,9 @@ function toast(text, center = false, ms = 1800) {
 }
 
 let focusBefore = null;
+let dialogLocked = false; // true の間は、外側を押しても閉じない(必ずどちらかを選んでほしいとき)
 function openDialog(label, ...children) {
+  dialogLocked = false;
   if ($('#overlay').hidden) focusBefore = document.activeElement;
   $('#dialog').setAttribute('aria-label', label);
   $('#dialog').replaceChildren(...children);
@@ -594,6 +596,7 @@ function ask({ emoji = '', title, text = '', yes, no, onYes }) {
 let view = 'home';
 function show(name) {
   view = name;
+  parentPage = null;
   hideUndo();
   stopConfetti();
   $('#toast').classList.remove('show');
@@ -611,8 +614,19 @@ function render() {
 }
 
 /* ========== 4. やること画面 ========== */
-// 赤い花まるスタンプの絵。ここだけはドット絵にせず、なめらかに描く
-function stampPicture(text = 'クリア', size = 19) {
+// やることのカードに押す、横長の「クリア」スタンプ。ここだけはドット絵にせず、なめらかに描く
+function clearStamp() {
+  const box = el('span', { class: 'stamp', 'aria-hidden': 'true' });
+  box.innerHTML = `<svg viewBox="0 0 120 54">
+    <rect x="0" y="0" width="120" height="54" rx="11" fill="#fff"/>
+    <rect x="5" y="5" width="110" height="44" rx="7" fill="none" stroke="#e6202c" stroke-width="5"/>
+    <rect x="11" y="11" width="98" height="32" rx="3" fill="none" stroke="#e6202c" stroke-width="1.5"/>
+    <text x="60" y="36.5" text-anchor="middle" font-size="27" font-weight="bold" fill="#e6202c">クリア</text></svg>`;
+  return box;
+}
+
+// カレンダーの「全部クリアした日」につける、赤い花まるの絵
+function stampPicture(text, size) {
   let petals = '';
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -643,7 +657,7 @@ function taskButton(task, i, justStamped) {
     el('span', { class: 'label' }, ...rich(task.label))),
   el('span', { class: 'worth' }, pointStar(), String(done ? todayLog().got[task.id].points : task.points)));
   if (done) {
-    const stamp = stampPicture();
+    const stamp = clearStamp();
     if (task.id === justStamped) stamp.classList.add('new');
     button.firstChild.append(stamp);
   }
@@ -1025,15 +1039,57 @@ function panel(title, ...children) {
   return el('section', { class: 'panel' }, el('h2', {}, title), ...children);
 }
 
-function renderParent() {
-  $('#parent-body').replaceChildren(
-    todayPanel(), pointsPanel(),
-    itemsPanel('やること', 'tasks', () => makeTask(['⭐', '新(あたら)しい やること', 1, false]), 'points'),
-    itemsPanel('ご褒美', 'rewards', () => makeReward(['🎁', '新(あたら)しい ご褒美(ほうび)', 10]), 'cost'),
-    partyPanel(), sharePanel(), historyPanel(), backupPanel(),
-    panel('暗証番号', el('button', { class: 'p-btn', onclick: () => choosePin(() => toast('番号を変えました')) }, '暗証番号を変える')));
+// 設定の一覧。[名前(英語), 絵, 題名, 右に出す短い説明, 中身を作る関数]
+const PARENT_MENU = [
+  ['毎日使う', [
+    ['today', '✅', '今日のスタンプ', () => `${Object.keys(todayLog().got).length}個`, () => todayPanel()],
+    ['points', '⭐', 'ポイントの修正', () => String(state.points), () => pointsPanel()],
+    ['history', '📜', '履歴', () => '', () => historyPanel()],
+  ]],
+  ['内容を決める', [
+    ['tasks', '📝', 'やること', () => `${state.tasks.length}個`,
+      () => itemsPanel('やること', 'tasks', () => makeTask(['⭐', '新(あたら)しい やること', 1, false]), 'points')],
+    ['rewards', '🎁', 'ご褒美', () => `${state.rewards.length}個`,
+      () => itemsPanel('ご褒美', 'rewards', () => makeReward(['🎁', '新(あたら)しい ご褒美(ほうび)', 10]), 'cost')],
+    ['party', '🎉', 'お祝いと音', () => (state.sound ? '音あり' : '音なし'), () => partyPanel()],
+  ]],
+  ['アプリの設定', [
+    ['share', '📱', 'スマホで共有', () => ({ on: '共有中', wait: '電波待ち', busy: '準備中', login: '要ログイン', error: '停止中' }[share.mode] || 'オフ'), () => sharePanel()],
+    ['backup', '💾', 'バックアップ', () => '', () => backupPanel()],
+    ['pin', '🔑', '暗証番号', () => '', () => panel('暗証番号',
+      el('button', { class: 'p-btn', onclick: () => choosePin(() => toast('番号を変えました')) }, '暗証番号を変える'))],
+  ]],
+];
+let parentPage = null; // 開いている項目。null = 一覧
+const wideScreen = matchMedia('(min-width: 700px)'); // 広い画面では、一覧を左に出したままにする
+
+function openParentPage(id) {
+  parentPage = id;
+  $('#toast').classList.remove('show');
+  window.scrollTo(0, 0);
+  render();
 }
 
+function renderParent() {
+  const wide = wideScreen.matches;
+  const page = parentPage || (wide ? 'today' : null);
+  const [, , title, , makePanel] = PARENT_MENU.flatMap(([, items]) => items).find(([id]) => id === page) || [];
+  const inside = !wide && page; // スマホで、項目の中を見ているとき
+  $('#parent-title').textContent = inside ? title : 'おうちの人の画面';
+  $('#parent-back').textContent = inside ? '◀ 一覧' : '◀ ホーム';
+  $('#parent-back').onclick = () => (inside ? openParentPage(null) : show('home'));
+  $('#parent-menu').hidden = Boolean(inside);
+  $('#parent-menu').replaceChildren(...PARENT_MENU.flatMap(([group, items]) => [
+    el('h2', {}, group),
+    el('div', { class: 'menu-group' }, ...items.map(([id, emoji, name, info]) => el('button', {
+      class: 'menu-row' + (wide && id === page ? ' on' : ''), ...(wide && id === page ? { 'aria-current': 'page' } : {}),
+      onclick: () => openParentPage(id),
+    }, el('span', { class: 'pic' }, id === 'points' ? pointStar() : pixelIcon(emoji, 16)),
+    el('span', { class: 'grow' }, name), el('span', { class: 'info' }, info())))),
+  ]), el('p', { class: 'note' }, '変えた内容は、自動で保存されます。'));
+  $('#parent-body').hidden = !page;
+  $('#parent-body').replaceChildren(...(page ? [makePanel()] : []));
+}
 function todayPanel() {
   return panel('今日のスタンプ', el('p', { class: 'note' }, '押し間違いの取り消しや、押し忘れの追加ができます。ポイントも、その分だけ増減します。'),
     ...state.tasks.map((task) => {
@@ -1254,7 +1310,9 @@ $('#cal-next').onclick = () => moveMonth(1);
 $('#btn-parent').onclick = () => openParent();
 $('#btn-undo').onclick = pressUndo;
 document.querySelectorAll('.go-home').forEach((b) => { b.onclick = () => show('home'); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#overlay').hidden) closeDialog(); });
+// 窓の外側を押すか、Escキーで閉じる
+$('#overlay').onclick = (e) => { if (e.target === $('#overlay') && !dialogLocked) closeDialog(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#overlay').hidden && !dialogLocked) closeDialog(); });
 
 // スタンプ以外のボタンは、押すと「ピッ」と鳴る(data-quiet は、自分で音を出すボタンの印)
 document.addEventListener('click', (e) => {
@@ -1266,6 +1324,15 @@ document.addEventListener('click', (e) => {
 
 // iPhoneでは、これがないと「押している間だけへこむ」が効かないことがある
 document.addEventListener('touchstart', () => {}, { passive: true });
+
+// 画面が全部おさまっているときは、指でなぞっても動かないようにする(2本指の拡大はそのまま使える)
+document.addEventListener('touchmove', (e) => {
+  const area = $('#overlay').hidden ? document.documentElement : $('#overlay');
+  if (e.touches.length === 1 && e.cancelable && area.scrollHeight <= area.clientHeight + 1) e.preventDefault();
+}, { passive: false });
+
+// 広い画面と狭い画面が切りかわったら、「おうちの人」の並べ方も変える
+wideScreen.addEventListener('change', () => { if (view === 'parent') renderSoon(); });
 
 // 端末の向きを変えたときに、絵の高さを合わせ直す
 window.addEventListener('resize', () => { if (view === 'home') alignCards(); });

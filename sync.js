@@ -148,6 +148,7 @@ async function start() {
               renderSoon();
             },
           }, '合わせる')));
+      dialogLocked = true;
     });
   }
 

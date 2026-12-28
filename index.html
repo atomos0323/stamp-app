@@ -60,12 +60,15 @@
 
   <!-- ③ おうちのひと画面(親用)。中身は app.js が作ります -->
   <main id="view-parent" class="view parent" hidden>
-    <header class="bar">
-      <h1>おうちの人の画面</h1>
-      <button class="small-btn go-home" type="button">閉じる</button>
+    <!-- 上の帯は、下に動かしても常に見えている -->
+    <header class="parent-bar">
+      <button id="parent-back" class="small-btn" type="button"></button>
+      <h1 id="parent-title"></h1>
     </header>
-    <p class="note">変えた内容は、自動で保存されます。</p>
-    <div id="parent-body"></div>
+    <div class="parent-cols">
+      <nav id="parent-menu" class="parent-menu" aria-label="設定の一覧"></nav>
+      <div id="parent-body" class="parent-body"></div>
+    </div>
   </main>
 
   <!-- 確認メッセージなど、上に重ねて出す画面 -->
