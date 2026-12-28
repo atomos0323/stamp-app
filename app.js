@@ -443,10 +443,12 @@ function rich(text) {
     const span = el('span', { class: 'word' }); // まとまりの途中では改行しない
     let last = 0;
     for (const m of word.matchAll(RUBY)) {
-      span.append(word.slice(last, m.index), makeRuby(m[1], m[2]));
+      word.slice(last, m.index).split('★').forEach((part, n) => span.append(...(n ? [pointStar()] : []), part));
+      span.append(makeRuby(m[1], m[2]));
       last = m.index + m[0].length;
     }
-    span.append(word.slice(last));
+    // ★ は、ポイントの星の絵にする
+    word.slice(last).split('★').forEach((part, n) => span.append(...(n ? [pointStar()] : []), part));
     nodes.push(span);
   });
   return nodes;
@@ -528,6 +530,21 @@ function drawPixelIcon(emoji, grid) {
   return small.toDataURL();
 }
 
+// ポイントの星。絵文字は端末ごとに形が違うので、自分で描いた同じ絵をどこでも使う
+// # = ふち、Y = 金色、W = 明るい所、O = かげ
+const STAR = [
+  '.......##.......', '......#WY#......', '......#WY#......', '.....#WYYY#.....',
+  '.....#WYYY#.....', '######WYYY######', '#WWWWYYYYYYYYYO#', '.#YYYYYYYYYYYO#.',
+  '..#YYYYYYYYYO#..', '...#YYYYYYYO#...', '...#YYYYYYYO#...', '..#YYYYYYYYYO#..',
+  '..#YYYYYYYYYO#..', '.#YYYYO##YYYYO#.', '.#YYO##..##YYO#.', '.####......####.',
+];
+const STAR_COLORS = { '#': '#3a2a10', Y: '#ffc91f', W: '#fff3b0', O: '#f08c00' };
+const starUrl = 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 16 16" shape-rendering="crispEdges">${
+    STAR.map((line, y) => [...line].map((ch, x) => (ch === '.' ? ''
+      : `<rect x="${x}" y="${y}" width="1" height="1" fill="${STAR_COLORS[ch]}"/>`)).join('')).join('')}</svg>`);
+const pointStar = () => el('img', { class: 'star', src: starUrl, alt: '★', draggable: 'false' });
+
 // ポイントの数字。1 = ぬるドット(よこ3 × たて5)
 const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
@@ -594,7 +611,7 @@ function render() {
 
 /* ========== 4. やること画面 ========== */
 // 赤い花まるスタンプの絵。ここだけはドット絵にせず、なめらかに描く
-function stampPicture(text = 'できた', size = 19) {
+function stampPicture(text = 'クリア', size = 19) {
   let petals = '';
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -623,7 +640,7 @@ function taskButton(task, i, justStamped) {
   el('span', { class: 'words' },
     ...(task.special ? [el('span', { class: 'tag' }, ...rich('スペシャル！ あった日(ひ)だけ'))] : []),
     el('span', { class: 'label' }, ...rich(task.label))),
-  el('span', { class: 'worth' }, pixelIcon('⭐', 12), String(done ? todayLog().got[task.id].points : task.points)));
+  el('span', { class: 'worth' }, pointStar(), String(done ? todayLog().got[task.id].points : task.points)));
   if (done) {
     const stamp = stampPicture();
     if (task.id === justStamped) stamp.classList.add('new');
@@ -652,6 +669,10 @@ function renderHome(justStamped) {
   const filled = normal.filter(isDone).length;
   $('#gauge').replaceChildren(...normal.map((t, i) => el('i', { class: i < filled ? 'on' : '' })));
   $('#gauge').classList.toggle('full', allDone());
+  // 全部できたときのボーナスの案内(ボーナスが0の設定なら出さない)
+  const won = todayLog().bonus;
+  $('#bonus-note').hidden = !(won || (state.bonus && normal.length && !allDone()));
+  $('#bonus-note').replaceChildren(...rich(won ? `ボーナス\u00a0★+${won} もらったよ！` : `全部(ぜんぶ)できたら ボーナス\u00a0★+${state.bonus}`));
   $('#task-grid').replaceChildren(...normal.map((t, i) => taskButton(t, i, justStamped)));
   $('#special-list').replaceChildren(...special.map((t, i) => taskButton(t, i, justStamped)));
   alignCards();
@@ -690,7 +711,7 @@ let undoTimer;
 let undoId = null;
 function showUndo(task) {
   undoId = task.id;
-  $('#undo-text').textContent = `やったね！ ★+${task.points}`;
+  $('#undo-text').replaceChildren(...rich(`やったね！ ★+${task.points}`));
   $('#undo').hidden = false;
   clearTimeout(undoTimer);
   undoTimer = setTimeout(hideUndo, UNDO_SECONDS * 1000);
@@ -722,7 +743,7 @@ function renderRewards() {
       el('span', { class: 'pic' }, pixelIcon(reward.emoji)),
       el('span', {},
         el('span', { class: 'label' }, ...rich(reward.label)),
-        el('span', { class: 'cost' }, `★ ${reward.cost} ポイント`),
+        el('span', { class: 'cost' }, ...rich(`★${reward.cost} ポイント`)),
         el('span', { class: 'cost' }, ...rich(lack <= 0 ? '交換(こうかん)できるよ！' : `あと ${lack} ポイント`))));
   });
   $('#reward-list').replaceChildren(...(list.length ? list : [el('p', { class: 'empty' }, ...rich('ご褒美(ほうび)は まだ ないよ'))]));
@@ -738,7 +759,7 @@ function pressReward(id) {
   ask({
     emoji: reward.emoji,
     title: `${reward.label}と 交換(こうかん)する？`,
-    text: `★ ${reward.cost} ポイント 使(つか)うよ`,
+    text: `★${reward.cost} ポイント 使(つか)うよ`,
     yes: '交換(こうかん)！', no: 'やめる',
     onYes: () => {
       if (state.points < reward.cost) return render();
@@ -788,7 +809,7 @@ function renderCalendar() {
       class: cls, 'aria-label': `${m}月${d}日 ${done.length}個${day.all ? ' 全部できた' : ''}`,
       onclick: () => openDay(m, d, done, day.all),
     }, number, mark);
-    if (done.some((x) => x.special)) cell.append(el('span', { class: 'cal-special' }, pixelIcon('⭐', 12)));
+    if (done.some((x) => x.special)) cell.append(el('span', { class: 'cal-special' }));
     cells.push(cell);
   }
   $('#cal-grid').replaceChildren(...cells);
@@ -1034,7 +1055,7 @@ function pointsPanel() {
     onclick: () => { addPoints(n, 'ポイントの修正'); render(); },
   }, n > 0 ? `+${n}` : `−${-n}`);
   return panel('ポイントの修正', el('div', { class: 'row' }, change(-5), change(-1),
-    el('span', { class: 'grow total' }, `⭐ ${state.points}`), change(1), change(5)));
+    el('span', { class: 'grow total' }, pointStar(), ` ${state.points}`), change(1), change(5)));
 }
 
 // 「やること」と「ごほうび」は同じ形なので、同じ部品で作る
@@ -1069,7 +1090,7 @@ function itemsPanel(title, listKey, makeNew, numberKey) {
         save();
       },
     });
-    const tools = el('div', { class: 'row tools' }, el('label', { class: 'grow' }, '⭐ ', number));
+    const tools = el('div', { class: 'row tools' }, el('label', { class: 'grow' }, pointStar(), ' ', number));
     if (numberKey === 'points') {
       tools.append(el('button', {
         class: 'p-btn' + (item.special ? ' on' : ''), 'aria-pressed': String(item.special), 'aria-label': `${name}をスペシャルにする`,
@@ -1100,7 +1121,7 @@ function itemsPanel(title, listKey, makeNew, numberKey) {
         el('button', { class: 'p-btn emoji', 'aria-label': `${name}の絵を変える`, onclick: () => pickEmoji(find) }, item.emoji), label),
       tools);
   });
-  const notes = [el('p', { class: 'note' }, numberKey === 'points' ? '⭐の数字は、1回でもらえるポイントです。' : '⭐の数字は、交換に必要なポイントです。'),
+  const notes = [el('p', { class: 'note' }, ...rich(numberKey === 'points' ? '★の数字は、1回でもらえるポイントです。' : '★の数字は、交換に必要なポイントです。')),
     el('p', { class: 'note' }, '漢字のすぐあとに ( ) で読みを書くと、ルビになります。例: 練習(れんしゅう)'),
     el('p', { class: 'note' }, '改行してもよい所に空白を入れてください(空白は画面には出ません)。絵は、押すと変えられます。')];
   if (numberKey === 'points') notes.push(el('p', { class: 'note' }, '「スペシャル」は、ない日もあるボーナスです。「全部できたね」の数には入りません。'));
@@ -1134,7 +1155,7 @@ function partyPanel() {
     onclick: () => { state.sound = !state.sound; save(); render(); playPon(); },
   }, state.sound ? '鳴らす' : '鳴らさない');
   return panel('お祝いと音',
-    el('div', { class: 'row' }, el('span', { class: 'grow' }, '全部できた日のボーナス'), el('label', {}, '⭐ ', number)),
+    el('div', { class: 'row' }, el('span', { class: 'grow' }, '全部できた日のボーナス'), el('label', {}, pointStar(), ' ', number)),
     el('p', { class: 'note' }, '0にすると、紙吹雪だけになります。スペシャルは、できていなくても大丈夫です。'),
     el('div', { class: 'row' }, el('span', { class: 'grow' }, '音'), sound),
     el('div', { class: 'row' }, el('span', { class: 'grow' }, '試しに聞く'),
@@ -1266,6 +1287,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (renderWaiting
 // 「記録をなるべく消さないで」とブラウザにお願いする
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
+document.querySelectorAll('.hud-star').forEach((n) => n.append(pointStar()));
 // HTML に data-emoji と書いた場所に、ドット絵を入れる
 document.querySelectorAll('[data-emoji]').forEach((n) => n.append(pixelIcon(n.dataset.emoji, Number(n.dataset.grid))));
 

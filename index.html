@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1d2b53">
+  <meta name="theme-color" content="#a9e1ff">
   <meta name="robots" content="noindex">
   <title>できたよ スタンプ</title>
   <!-- ホーム画面に追加したときのアイコンと名前 -->
@@ -18,24 +18,25 @@
   <!-- ① やること画面(お子さん用) -->
   <main id="view-home" class="view">
     <header class="bar">
-      <p class="points" aria-live="polite"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
+      <p class="points" aria-live="polite"><span class="hud-star"></span> <b class="points-num"></b> <span>ポイント</span></p>
       <button id="btn-parent" class="small-btn" type="button">おうちの<span class="ruby">人<span class="rt" aria-hidden="true">ひと</span></span></button>
     </header>
-    <div class="message"><p id="cheer" class="cheer"></p><div id="gauge" class="gauge" aria-hidden="true"></div></div>
+    <div class="message"><p id="cheer" class="cheer"></p><div id="gauge" class="gauge" aria-hidden="true"></div><p id="bonus-note" class="bonus-note"></p></div>
     <!-- 共有が止まったときだけ出る -->
     <p id="share-warn" class="share-warn" hidden>共有が止まっています。「おうちの人」から確認してください</p>
     <div id="task-grid" class="task-grid"></div>
     <div id="special-list" class="special-list"></div>
+    <!-- ミッションではない、メニューの場所。背景の色を変えて分ける -->
     <nav class="home-nav">
       <button id="btn-rewards" class="wide-btn" type="button"><span data-emoji="🎁" data-grid="16"></span>ご<span class="ruby">褒美<span class="rt" aria-hidden="true">ほうび</span></span></button>
-      <button id="btn-calendar" class="wide-btn blue" type="button"><span data-emoji="📅" data-grid="16"></span>カレンダー</button>
+      <button id="btn-calendar" class="wide-btn" type="button"><span data-emoji="📅" data-grid="16"></span>カレンダー</button>
     </nav>
   </main>
 
   <!-- ② ごほうび画面(お子さん用) -->
   <main id="view-rewards" class="view" hidden>
     <header class="bar">
-      <p class="points"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
+      <p class="points"><span class="hud-star"></span> <b class="points-num"></b> <span>ポイント</span></p>
       <button class="small-btn go-home" type="button">◀ <span class="ruby">戻<span class="rt" aria-hidden="true">もど</span></span>る</button>
     </header>
     <div id="reward-list" class="reward-list"></div>
@@ -44,7 +45,7 @@
   <!-- カレンダー画面(お子さん用) -->
   <main id="view-calendar" class="view" hidden>
     <header class="bar">
-      <p class="points"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
+      <p class="points"><span class="hud-star"></span> <b class="points-num"></b> <span>ポイント</span></p>
       <button class="small-btn go-home" type="button">◀ <span class="ruby">戻<span class="rt" aria-hidden="true">もど</span></span>る</button>
     </header>
     <div class="cal-head">
