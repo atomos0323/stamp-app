@@ -430,11 +430,11 @@ const plain = (text) => splitWords(text).map((w) => w.gap + w.word).join('').rep
 
 // ルビをひとつ作る。読みが長いときは小さくして、となりの文字にかぶらないようにする
 function makeRuby(base, reading) {
-  const rt = el('rt', {}, reading);
+  const rt = el('span', { class: 'rt', 'aria-hidden': 'true' }, reading);
   const width = [...base].reduce((sum, ch) => sum + (/[!-~]/.test(ch) ? 0.5 : 1), 0); // 数字は半分の幅
   const size = (width + 0.5) / reading.length;
   if (size < 0.5) rt.style.fontSize = `${Math.max(0.3, size)}em`;
-  return el('ruby', {}, base, rt);
+  return el('span', { class: 'ruby' }, base, rt);
 }
 function rich(text) {
   const nodes = [];
@@ -672,6 +672,7 @@ function pressTask(id) {
   }
   const completed = addStamp(task);
   playPon();
+  buzz(40);
   render();
   renderHome(id); // 今押したものだけ「ぽん」と動かす
   const num = $('#view-home .points-num');
@@ -741,7 +742,7 @@ function pressReward(id) {
     yes: '交換(こうかん)！', no: 'やめる',
     onYes: () => {
       if (state.points < reward.cost) return render();
-      addPoints(-reward.cost, `ごほうび: ${plain(reward.label)}`);
+      addPoints(-reward.cost, `ご褒美: ${plain(reward.label)}`);
       render();
       ask({ emoji: '🎉', title: 'やったね！', text: `${reward.label}！ おうちの人(ひと)に 見(み)せてね`, yes: '閉(と)じる' });
     },
@@ -883,6 +884,25 @@ function writePon(ctx, out, t) { // ピロリン
   chip(ctx, out, t + 0.1, 1047, 0.24, 0.24, 0.25);
 }
 
+function writeTap(ctx, out, t) { // ピッ(メニューなどのボタン用。小さめ)
+  chip(ctx, out, t, 880, 0.045, 0.12, 0.5);
+}
+
+// スマホをブルッと震わせる。できない端末では何も起きない
+function buzz(ms) {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(ms); return; } // Android
+    // iPhone には振動の命令がないので、「スイッチを切りかえたときの感触」を借りる(iOSの版によっては効かない)
+    const box = el('input', { type: 'checkbox', switch: '' });
+    if (!('switch' in box)) return;
+    const label = el('label', { 'aria-hidden': 'true' }, box);
+    label.style.display = 'none';
+    document.body.append(label);
+    label.click();
+    label.remove();
+  } catch (e) { /* 震えなくても困らない */ }
+}
+
 let audio = null;
 let fanfareVolume = null;
 function play(write, delay = 0) {
@@ -897,6 +917,7 @@ function play(write, delay = 0) {
   } catch (e) { return null; } // 音が出せない端末でも、スタンプは押せるようにする
 }
 const playPon = () => play(writePon);
+const playTap = () => play(writeTap);
 function playFanfare(delay = 0) {
   stopFanfare();
   fanfareVolume = play(writeFanfare, delay);
@@ -996,7 +1017,7 @@ function renderParent() {
   $('#parent-body').replaceChildren(
     todayPanel(), pointsPanel(),
     itemsPanel('やること', 'tasks', () => makeTask(['⭐', '新(あたら)しい やること', 1, false]), 'points'),
-    itemsPanel('ごほうび', 'rewards', () => makeReward(['🎁', '新(あたら)しい ご褒美(ほうび)', 10]), 'cost'),
+    itemsPanel('ご褒美', 'rewards', () => makeReward(['🎁', '新(あたら)しい ご褒美(ほうび)', 10]), 'cost'),
     partyPanel(), sharePanel(), historyPanel(), backupPanel(),
     panel('暗証番号', el('button', { class: 'p-btn', onclick: () => choosePin(() => toast('番号を変えました')) }, '暗証番号を変える')));
 }
@@ -1100,7 +1121,7 @@ function itemsPanel(title, listKey, makeNew, numberKey) {
 function pickEmoji(find) {
   const choose = (emoji) => { find().emoji = emoji; save(); closeDialog(); render(); };
   const input = el('input', { placeholder: 'ほかの絵文字を入力', 'aria-label': 'ほかの絵文字', maxlength: '12' });
-  openDialog('絵をえらぶ', el('h2', {}, '絵をえらぶ'),
+  openDialog('絵を選ぶ', el('h2', {}, '絵を選ぶ'),
     el('div', { class: 'emoji-grid' }, ...EMOJIS.map((e) => el('button', { onclick: () => choose(e) }, e))), input,
     el('div', { class: 'choices' }, el('button', { onclick: closeDialog }, 'やめる'),
       el('button', { class: 'main', onclick: () => (input.value.trim() ? choose(input.value.trim()) : closeDialog()) }, '入力した絵にする')));
@@ -1119,6 +1140,7 @@ function partyPanel() {
   });
   const sound = el('button', {
     class: 'p-btn' + (state.sound ? ' on' : ''), 'aria-pressed': String(state.sound),
+    'data-quiet': '',
     onclick: () => { state.sound = !state.sound; save(); render(); playPon(); },
   }, state.sound ? '鳴らす' : '鳴らさない');
   return panel('お祝いと音',
@@ -1126,8 +1148,8 @@ function partyPanel() {
     el('p', { class: 'note' }, '0にすると、紙吹雪だけになります。スペシャルは、できていなくても大丈夫です。'),
     el('div', { class: 'row' }, el('span', { class: 'grow' }, '音'), sound),
     el('div', { class: 'row' }, el('span', { class: 'grow' }, '試しに聞く'),
-      el('button', { class: 'p-btn', disabled: !state.sound, onclick: playPon }, '押した音'),
-      el('button', { class: 'p-btn', disabled: !state.sound, onclick: () => playFanfare() }, 'ファンファーレ')));
+      el('button', { class: 'p-btn', 'data-quiet': '', disabled: !state.sound, onclick: playPon }, '押した音'),
+      el('button', { class: 'p-btn', 'data-quiet': '', disabled: !state.sound, onclick: () => playFanfare() }, 'ファンファーレ')));
 }
 
 function sharePanel() {
@@ -1165,9 +1187,11 @@ function sharePanel() {
 
 function historyPanel() {
   const time = (at) => new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const rows = makeHistory().map((h) => el('li', {}, el('span', {}, `${time(h.at)}　${h.text}`),
+  // ひらがな表記だったころの記録は、今の文言に読みかえて出す
+  const name = (text) => (OLD_LABELS[text] ? plain(OLD_LABELS[text]) : text.replace(/^ごほうび: /, 'ご褒美: '));
+  const rows = makeHistory().map((h) => el('li', {}, el('span', {}, `${time(h.at)}　${name(h.text)}`),
     el('b', {}, h.delta > 0 ? `+${h.delta}` : String(h.delta))));
-  return panel('りれき', rows.length ? el('ul', { class: 'history' }, ...rows) : el('p', {}, 'まだありません'));
+  return panel('履歴', rows.length ? el('ul', { class: 'history' }, ...rows) : el('p', {}, 'まだありません'));
 }
 
 /* ========== 10. バックアップ(記録の控え) ========== */
@@ -1219,6 +1243,14 @@ $('#btn-parent').onclick = () => openParent();
 $('#btn-undo').onclick = pressUndo;
 document.querySelectorAll('.go-home').forEach((b) => { b.onclick = () => show('home'); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#overlay').hidden) closeDialog(); });
+
+// スタンプ以外のボタンは、押すと「ピッ」と鳴る(data-quiet は、自分で音を出すボタンの印)
+document.addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (!button || button.disabled || button.matches('.task, [data-quiet]')) return;
+  playTap();
+  buzz(15);
+}, true);
 
 // 端末の向きを変えたときに、絵の高さを合わせ直す
 window.addEventListener('resize', () => { if (view === 'home') alignCards(); });

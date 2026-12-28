@@ -19,7 +19,7 @@
   <main id="view-home" class="view">
     <header class="bar">
       <p class="points" aria-live="polite"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
-      <button id="btn-parent" class="small-btn" type="button">おうちの<ruby>人<rt>ひと</rt></ruby></button>
+      <button id="btn-parent" class="small-btn" type="button">おうちの<span class="ruby">人<span class="rt" aria-hidden="true">ひと</span></span></button>
     </header>
     <div class="message"><p id="cheer" class="cheer"></p><div id="gauge" class="gauge" aria-hidden="true"></div></div>
     <!-- 共有が止まったときだけ出る -->
@@ -27,7 +27,7 @@
     <div id="task-grid" class="task-grid"></div>
     <div id="special-list" class="special-list"></div>
     <nav class="home-nav">
-      <button id="btn-rewards" class="wide-btn" type="button"><span data-emoji="🎁" data-grid="16"></span>ご<ruby>褒美<rt>ほうび</rt></ruby></button>
+      <button id="btn-rewards" class="wide-btn" type="button"><span data-emoji="🎁" data-grid="16"></span>ご<span class="ruby">褒美<span class="rt" aria-hidden="true">ほうび</span></span></button>
       <button id="btn-calendar" class="wide-btn blue" type="button"><span data-emoji="📅" data-grid="16"></span>カレンダー</button>
     </nav>
   </main>
@@ -36,7 +36,7 @@
   <main id="view-rewards" class="view" hidden>
     <header class="bar">
       <p class="points"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
-      <button class="small-btn go-home" type="button">◀ <ruby>戻<rt>もど</rt></ruby>る</button>
+      <button class="small-btn go-home" type="button">◀ <span class="ruby">戻<span class="rt" aria-hidden="true">もど</span></span>る</button>
     </header>
     <div id="reward-list" class="reward-list"></div>
   </main>
@@ -45,7 +45,7 @@
   <main id="view-calendar" class="view" hidden>
     <header class="bar">
       <p class="points"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
-      <button class="small-btn go-home" type="button">◀ <ruby>戻<rt>もど</rt></ruby>る</button>
+      <button class="small-btn go-home" type="button">◀ <span class="ruby">戻<span class="rt" aria-hidden="true">もど</span></span>る</button>
     </header>
     <div class="cal-head">
       <button id="cal-prev" class="small-btn" type="button" aria-label="前の月">◀</button>
@@ -61,7 +61,7 @@
   <main id="view-parent" class="view parent" hidden>
     <header class="bar">
       <h1>おうちの人の画面</h1>
-      <button class="small-btn go-home" type="button">とじる</button>
+      <button class="small-btn go-home" type="button">閉じる</button>
     </header>
     <p class="note">変えた内容は、自動で保存されます。</p>
     <div id="parent-body"></div>
@@ -74,7 +74,7 @@
   <!-- 押した直後だけ出る「取り消す」 -->
   <div id="undo" class="undo" hidden>
     <span id="undo-text" role="status"></span>
-    <button id="btn-undo" type="button"><ruby>取<rt>と</rt></ruby>り<ruby>消<rt>け</rt></ruby>す</button>
+    <button id="btn-undo" type="button"><span class="ruby">取<span class="rt" aria-hidden="true">と</span></span>り<span class="ruby">消<span class="rt" aria-hidden="true">け</span></span>す</button>
   </div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status"></div>

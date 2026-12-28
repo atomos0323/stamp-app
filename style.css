@@ -37,9 +37,10 @@ p, h1, h2 { margin: 0; }
 /* ドット絵を、ぼかさずに大きくする */
 .pixel { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; -webkit-touch-callout: none; }
 
-/* ルビは漢字の上に「浮かせて」置く。こうすると、読みの長さで下の文字の間隔が変わらない */
-ruby { position: relative; display: inline-block; line-height: 1; }
-rt {
+/* ルビは漢字の上に「浮かせて」置く。こうすると、読みの長さで下の文字の間隔が変わらない。
+   HTMLのルビ専用の部品(ruby)は、iPhoneでは位置を指定できず崩れるので、普通の部品(span)で作る */
+.ruby { position: relative; display: inline-block; line-height: 1; }
+.rt {
   position: absolute;
   bottom: 100%;
   left: 50%;
