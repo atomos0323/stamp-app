@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- HTML = 画面の「骨組み」。見た目は style.css、動きは app.js に書いてあります。 -->
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d2b53">
+  <meta name="robots" content="noindex">
+  <title>できたよ スタンプ</title>
+  <!-- ホーム画面に追加したときのアイコンと名前 -->
+  <link rel="icon" href="icon-512.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ① やること画面(お子さん用) -->
+  <main id="view-home" class="view">
+    <header class="bar">
+      <p class="points" aria-live="polite"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
+      <button id="btn-parent" class="small-btn" type="button">おうちの<ruby>人<rt>ひと</rt></ruby></button>
+    </header>
+    <div class="message"><p id="cheer" class="cheer"></p><div id="gauge" class="gauge" aria-hidden="true"></div></div>
+    <!-- 共有が止まったときだけ出る -->
+    <p id="share-warn" class="share-warn" hidden>共有が止まっています。「おうちの人」から確認してください</p>
+    <div id="task-grid" class="task-grid"></div>
+    <div id="special-list" class="special-list"></div>
+    <nav class="home-nav">
+      <button id="btn-rewards" class="wide-btn" type="button"><span data-emoji="🎁" data-grid="16"></span>ご<ruby>褒美<rt>ほうび</rt></ruby></button>
+      <button id="btn-calendar" class="wide-btn blue" type="button"><span data-emoji="📅" data-grid="16"></span>カレンダー</button>
+    </nav>
+  </main>
+
+  <!-- ② ごほうび画面(お子さん用) -->
+  <main id="view-rewards" class="view" hidden>
+    <header class="bar">
+      <p class="points"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
+      <button class="small-btn go-home" type="button">◀ <ruby>戻<rt>もど</rt></ruby>る</button>
+    </header>
+    <div id="reward-list" class="reward-list"></div>
+  </main>
+
+  <!-- カレンダー画面(お子さん用) -->
+  <main id="view-calendar" class="view" hidden>
+    <header class="bar">
+      <p class="points"><span class="hud-star" data-emoji="⭐" data-grid="16"></span> <b class="points-num"></b> <span>ポイント</span></p>
+      <button class="small-btn go-home" type="button">◀ <ruby>戻<rt>もど</rt></ruby>る</button>
+    </header>
+    <div class="cal-head">
+      <button id="cal-prev" class="small-btn" type="button" aria-label="前の月">◀</button>
+      <h1 id="cal-title" aria-live="polite"></h1>
+      <button id="cal-next" class="small-btn" type="button" aria-label="次の月">▶</button>
+    </div>
+    <div class="cal-week" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+    <div id="cal-grid" class="cal-grid"></div>
+    <p id="cal-sum" class="cal-sum"></p>
+  </main>
+
+  <!-- ③ おうちのひと画面(親用)。中身は app.js が作ります -->
+  <main id="view-parent" class="view parent" hidden>
+    <header class="bar">
+      <h1>おうちの人の画面</h1>
+      <button class="small-btn go-home" type="button">とじる</button>
+    </header>
+    <p class="note">変えた内容は、自動で保存されます。</p>
+    <div id="parent-body"></div>
+  </main>
+
+  <!-- 確認メッセージなど、上に重ねて出す画面 -->
+  <div id="overlay" class="overlay" hidden>
+    <div id="dialog" class="dialog" role="dialog" aria-modal="true" tabindex="-1"></div>
+  </div>
+  <!-- 押した直後だけ出る「取り消す」 -->
+  <div id="undo" class="undo" hidden>
+    <span id="undo-text" role="status"></span>
+    <button id="btn-undo" type="button"><ruby>取<rt>と</rt></ruby>り<ruby>消<rt>け</rt></ruby>す</button>
+  </div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="app.js"></script>
+  <script type="module" src="sync.js"></script>
+</body>
+</html>

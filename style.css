@@ -1,0 +1,367 @@
+/* CSS = 画面の「見た目」。色・大きさ・並べ方を決めています。昔のゲーム機のような見た目です。 */
+
+/* よく使う色に名前をつけておく場所。ここを変えると全体の色が変わります */
+:root {
+  --night: #1d2b53;    /* 背景の夜空 */
+  --window: #0e1638;   /* メッセージの窓 */
+  --ink: #1a1c2c;      /* 濃い文字と、ふち */
+  --white: #fff;
+  --gold: #ffd23f;
+  --gold-dark: #d99a00;
+  --line: #b9c1d9;     /* 親用画面の枠線 */
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background-color: var(--night);
+  /* 星空(4つの小さな四角を、くり返しならべる) */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Crect x='16' y='24' width='4' height='4' opacity='.5'/%3E%3Crect x='104' y='8' width='4' height='4' opacity='.25'/%3E%3Crect x='60' y='92' width='4' height='4' opacity='.3'/%3E%3Crect x='136' y='120' width='4' height='4' opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
+  color: var(--white);
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDGothic", "Noto Sans JP", "Yu Gothic", sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+}
+button, input { font: inherit; color: var(--ink); border-radius: 0; }
+button {
+  cursor: pointer;
+  touch-action: manipulation; /* 連打したときに画面が拡大するのを防ぐ */
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible, input:focus-visible { outline: 4px solid #29adff; outline-offset: 5px; }
+p, h1, h2 { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ドット絵を、ぼかさずに大きくする */
+.pixel { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; -webkit-touch-callout: none; }
+
+/* ルビは漢字の上に「浮かせて」置く。こうすると、読みの長さで下の文字の間隔が変わらない */
+ruby { position: relative; display: inline-block; line-height: 1; }
+rt {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: block;
+  font-size: .5em;
+  font-weight: normal;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.word { display: inline-block; }
+
+.view {
+  display: flex;
+  flex-direction: column;
+  max-width: 1000px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+}
+#view-home, #view-rewards, #view-calendar, .overlay { -webkit-user-select: none; user-select: none; }
+
+/* ゲームのボタン: 影を上下左右に置いて、角の欠けたドット風の枠にする */
+.task, .reward, .small-btn, .wide-btn, .choices button, .keypad button, .undo button {
+  border: 0;
+  background: var(--face, #e8ecf8);
+  box-shadow:
+    0 -4px 0 var(--frame, #080c1f), 0 4px 0 var(--frame, #080c1f), -4px 0 0 var(--frame, #080c1f), 4px 0 0 var(--frame, #080c1f),
+    inset -4px -4px 0 var(--shade, #a9b2cf), inset 4px 4px 0 var(--shine, #fff);
+}
+.task:active, .reward:active, .small-btn:active, .wide-btn:active, .choices button:active, .keypad button:active, .undo button:active {
+  box-shadow:
+    0 -4px 0 var(--frame, #080c1f), 0 4px 0 var(--frame, #080c1f), -4px 0 0 var(--frame, #080c1f), 4px 0 0 var(--frame, #080c1f),
+    inset 4px 4px 0 var(--shade, #a9b2cf);
+}
+/* ゲームの窓: 紺色に白い枠 */
+.message, .dialog, .toast, .undo {
+  background: var(--window);
+  color: var(--white);
+  box-shadow: 0 -4px 0 #fff, 0 4px 0 #fff, -4px 0 0 #fff, 4px 0 0 #fff;
+}
+
+/* 上の帯 */
+.bar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.bar h1 { font-size: 21px; }
+.points { display: flex; align-items: center; font-size: 17px; font-weight: bold; white-space: nowrap; }
+.hud-star { width: 32px; height: 32px; margin-right: 10px; }
+.points-num { display: inline-block; margin-right: 10px; color: var(--gold); }
+.points-num svg { display: block; height: 30px; }
+.points-num.bump { animation: bump .4s steps(4); }
+.small-btn { min-height: 40px; margin-right: 4px; padding: 6px 12px; font-size: 15px; font-weight: bold; white-space: nowrap; }
+.wide-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 4px;
+  --face: var(--gold);
+  --shade: var(--gold-dark);
+  --shine: #fff0ae;
+  font-size: 18px;
+  font-weight: bold;
+}
+.wide-btn [data-emoji] { width: 32px; height: 32px; margin-right: 8px; }
+.wide-btn.blue { --face: #7cc7ff; --shade: #3b8fd0; --shine: #d3eeff; }
+.home-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 0 4px; }
+
+/* メッセージの窓と、できた数のゲージ */
+.message { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 10px 4px 14px; padding: 7px 12px 1px; }
+.cheer { font-weight: bold; line-height: 1.65; }
+.cheer::before { content: "▶"; margin-right: 6px; color: var(--gold); font-size: .8em; animation: blink 1s steps(2) infinite; }
+.gauge { display: flex; flex: none; padding: 3px; background: #46548a; }
+.gauge i { width: 10px; height: 16px; background: #0a0f28; }
+.gauge i + i { margin-left: 3px; }
+.gauge i.on { background: #00e436; }
+.gauge.full i { background: var(--gold); }
+
+/* やることのボタン */
+.task-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(138px, 1fr);
+  gap: 16px;
+  margin: 0 4px 18px;
+}
+.task {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px;
+}
+.task .pic { position: relative; width: 72px; height: 72px; }
+.task .emoji { display: block; width: 100%; height: 100%; }
+.pixel-text { display: block; font-size: 52px; line-height: 72px; text-align: center; }
+.task .label, .reward .label {
+  font-weight: bold;
+  word-break: keep-all;      /* ことばの途中で改行しない */
+  overflow-wrap: anywhere;
+}
+.task .label { font-size: 18px; line-height: 1.6; }
+/* 文字の場所の高さを全部同じにして、その真ん中に文字を置く(1行でも2行でも中心がそろう) */
+.task-grid .words { display: flex; flex-direction: column; justify-content: center; min-height: var(--words-height, 0); padding-top: 4px; }
+.task .worth { position: absolute; top: 9px; right: 11px; display: flex; align-items: center; font-size: 16px; font-weight: bold; }
+.task .worth .pixel { width: 18px; height: 18px; margin-right: 2px; }
+
+/* 6色を順番にくり返して使う */
+.c0 { --face: #ffa28a; --shade: #d8614a; --shine: #ffd6ca; }
+.c1 { --face: #7cc7ff; --shade: #3b8fd0; --shine: #d3eeff; }
+.c2 { --face: #8ee07f; --shade: #45a846; --shine: #d6f8cd; }
+.c3 { --face: #c8adff; --shade: #8c69d6; --shine: #ebdfff; }
+.c4 { --face: #ffd569; --shade: #d69a1c; --shine: #fff1c4; }
+.c5 { --face: #ffa6cf; --shade: #d9629a; --shine: #ffdeee; }
+
+/* スペシャル(ある日だけのボーナス)。金色の枠の、むらさきのステージ */
+.special-list { display: grid; gap: 16px; margin: 0 4px 18px; }
+.special-list:empty { display: none; }
+.task.special {
+  --face: #51308f;
+  --shade: #351c66;
+  --shine: #7a55c2;
+  --frame: var(--gold);
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 88px;
+  padding: 8px 14px;
+  color: #fff;
+  text-align: left;
+}
+.task.special .pic { flex: none; margin-right: 16px; }
+.task.special .label { display: block; margin-top: 5px; }
+.task .tag { display: block; color: var(--gold); font-size: 14px; font-weight: bold; line-height: 1.6; }
+
+/* スタンプを押したカード: 灰色にする(スタンプの赤は残す) */
+.task.done { --face: #a7aebf; --shade: #7c8397; --shine: #c6cbd8; color: #2f3447; }
+.task.done:not(.special) { --frame: #080c1f; }
+.task.done .tag { color: inherit; }
+.task.done .emoji, .task.done .worth .pixel { opacity: .5; filter: grayscale(1); }
+.task .stamp { position: absolute; top: 50%; left: 50%; width: 80px; height: 80px; margin: -45px 0 0 -40px; transform: rotate(-10deg); }
+.task .stamp.new { animation: press .32s cubic-bezier(.3, 1.4, .5, 1); }
+.stamp svg { display: block; width: 100%; height: 100%; }
+
+@keyframes press { from { transform: rotate(8deg) scale(2.6); opacity: 0; } }
+@keyframes bump { 50% { transform: translateY(-8px); } }
+@keyframes blink { to { opacity: 0; } }
+
+/* ごほうび */
+.reward-list { display: grid; gap: 20px; margin: 20px 4px 0; }
+.reward { display: flex; align-items: center; width: 100%; min-height: 112px; padding: 12px 16px; text-align: left; --face: #bcc5de; --shade: #8792b5; --shine: #dfe5f3; }
+.reward .pic { flex: none; width: 72px; height: 72px; margin-right: 16px; }
+.reward .label { display: block; font-size: 21px; line-height: 1.65; }
+.reward .cost { display: block; margin-top: 2px; font-size: 17px; line-height: 1.65; }
+.reward.ready { --face: var(--gold); --shade: var(--gold-dark); --shine: #fff0ae; }
+.empty { padding: 32px 8px; text-align: center; }
+
+/* カレンダー */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin: 20px 4px 12px; }
+.cal-head h1 { font-size: 23px; }
+.cal-head button { min-width: 56px; margin: 0; }
+.cal-head button:disabled { opacity: .3; cursor: default; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.cal-week { margin-bottom: 4px; font-size: 14px; font-weight: bold; }
+.cal-week span:first-child { color: #ff9aa8; }
+.cal-week span:last-child { color: #8fd2ff; }
+.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 70px;
+  padding: 3px 0;
+  border: 3px solid transparent;
+  background: #34457d;
+  color: #fff;
+}
+.cal-day.today { border-color: var(--gold); }
+.cal-day.future { background: #243363; }
+.cal-day.future .cal-num { opacity: .6; }
+.cal-num { font-size: 13px; line-height: 1.3; }
+.cal-day .stamp { width: 42px; height: 42px; }
+.cal-count { width: 32px; height: 32px; margin-top: 4px; background: var(--gold); box-shadow: inset -3px -3px 0 var(--gold-dark); color: var(--ink); font-weight: bold; line-height: 31px; }
+.cal-special { position: absolute; top: 1px; right: 1px; width: 12px; height: 12px; }
+.cal-sum { margin-top: 18px; font-size: 19px; font-weight: bold; text-align: center; }
+.day-name { margin-left: .5em; }
+.day-list { margin: 12px 0 0; padding: 0; list-style: none; text-align: left; font-weight: bold; }
+.day-list li { display: flex; align-items: center; padding: 3px 0; line-height: 1.65; }
+.day-list .pic { flex: none; width: 48px; height: 48px; margin-right: 12px; }
+
+/* 全部できた日の紙吹雪(四角いドットが、カクカク落ちる) */
+.confetti { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 15; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -24px; width: 12px; height: 12px; animation: fall 3s steps(28) both; }
+@keyframes fall { to { transform: translate(24px, 110vh); } }
+
+/* 重ねて出す画面 */
+.overlay {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 10;
+  display: flex;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(5, 8, 24, .75);
+}
+.dialog { width: 100%; max-width: 380px; margin: auto; padding: 22px 18px; text-align: center; outline: 0; }
+.dialog h2 { font-size: 21px; line-height: 1.65; }
+.dialog p { margin-top: 6px; line-height: 1.65; }
+.dialog .big { width: 96px; height: 96px; margin: 0 auto 10px; }
+.choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 18px; margin: 22px 4px 4px; }
+.choices button { min-height: 56px; font-size: 18px; font-weight: bold; --frame: #000; }
+.choices .main { --face: var(--gold); --shade: var(--gold-dark); --shine: #fff0ae; }
+.pin-dots { font-size: 32px; letter-spacing: 12px; text-indent: 12px; color: var(--gold); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 4px 0; }
+.keypad button { min-height: 54px; font-size: 24px; font-weight: bold; --frame: #000; }
+.keypad .key-word { font-size: 15px; }
+.link-btn { min-height: 44px; margin-top: 12px; border: 0; background: none; color: inherit; text-decoration: underline; font-size: 15px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 12px; }
+.emoji-grid button { min-height: 48px; padding: 0; border: 0; background: #e8ecf8; font-size: 28px; }
+.toast {
+  position: fixed;
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: 88vw;
+  padding: 12px 22px;
+  font-weight: bold;
+  line-height: 1.65;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.toast.show { opacity: 1; }
+.toast.center { top: 50%; bottom: auto; padding: 20px 26px; font-size: 21px; transform: translate(-50%, -50%); }
+
+/* 押した直後だけ出る「取り消す」 */
+.undo {
+  position: fixed;
+  right: 20px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 20px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 560px;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 6px 12px 6px 18px;
+  font-size: 18px;
+  font-weight: bold;
+}
+.undo button { min-height: 48px; padding: 4px 18px; font-weight: bold; --frame: #000; }
+
+/* おうちの人の画面(文字が多いので、読みやすさを優先する) */
+.parent { max-width: 680px; font-size: 16px; }
+.note { font-size: 14px; }
+.panel { margin-top: 16px; padding: 16px 14px; background: #fff; color: var(--ink); }
+.panel h2 { margin-bottom: 8px; font-size: 18px; }
+.panel .note { margin: 6px 0; }
+.row { display: flex; align-items: center; padding: 6px 0; }
+.row > * + * { margin-left: 6px; }
+.row .grow { flex: 1; min-width: 0; }
+.item { padding: 6px 0; border-bottom: 2px solid var(--line); }
+.item .row { padding: 4px 0; }
+.p-btn { min-width: 44px; min-height: 44px; padding: 4px 10px; border: 2px solid var(--line); background: #fff; }
+.p-btn:disabled { opacity: .35; cursor: default; }
+.p-btn.on { border-color: var(--gold-dark); background: var(--gold); }
+.p-btn.emoji { padding: 0; font-size: 26px; }
+.row input, .dialog input { min-height: 44px; padding: 4px 10px; border: 2px solid var(--line); background: #fff; font-size: 16px; }
+.row input.number-input { width: 56px; text-align: right; }
+.tools { font-size: 14px; }
+.dialog input { width: 100%; margin-top: 12px; text-align: center; }
+.total { font-size: 26px; font-weight: bold; text-align: center; }
+.history { max-height: 260px; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: 14px; }
+.history li { display: flex; justify-content: space-between; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.history b { margin-left: 8px; white-space: nowrap; }
+
+/* スマホで共有 */
+.share-warn { margin: 0 4px 14px; padding: 6px 12px; background: var(--gold); color: var(--ink); font-size: 14px; font-weight: bold; }
+.share-status { padding: 8px 12px; border-left: 6px solid var(--line); background: #eef1f8; font-weight: bold; }
+.share-status.on { border-color: #1f9d3a; }
+.share-status.wait, .share-status.busy { border-color: var(--gold-dark); }
+.share-status.error, .share-status.login { border-color: #d81e2c; }
+.login { display: grid; gap: 8px; margin-top: 8px; }
+.login input { width: 100%; min-height: 48px; padding: 4px 12px; border: 2px solid var(--line); background: #fff; font-size: 16px; }
+
+/* タブレットなど、広い画面のとき */
+@media (min-width: 700px) {
+  .view { padding-left: 28px; padding-right: 28px; }
+  .task-grid { gap: 24px; grid-auto-rows: minmax(150px, 1fr); }
+  .task .pic { width: 96px; height: 96px; }
+  .task.special .pic { width: 72px; height: 72px; }
+  .task .stamp { width: 104px; height: 104px; margin: -55px 0 0 -52px; }
+  .task.special .stamp { width: 80px; height: 80px; margin: -40px 0 0 -40px; }
+  .task .label { font-size: 23px; }
+  .task .worth { top: 12px; right: 16px; font-size: 20px; }
+  .task .worth .pixel { width: 24px; height: 24px; }
+  .task .tag { font-size: 17px; }
+  .reward-list { grid-template-columns: 1fr 1fr; }
+  .message { font-size: 21px; }
+  .task-grid .words { padding-top: 10px; }
+  .gauge i { width: 20px; }
+  .home-nav { gap: 24px; }
+  .home-nav .wide-btn { font-size: 22px; }
+  .cal-week, .cal-grid { gap: 8px; }
+  .cal-day { min-height: 96px; }
+  .cal-num { font-size: 16px; }
+  .cal-day .stamp { width: 62px; height: 62px; }
+  .cal-count { width: 48px; height: 48px; font-size: 22px; line-height: 46px; }
+  .cal-special { width: 24px; height: 24px; }
+}
+/* 横向きのとき(3列にする) */
+@media (min-width: 560px) and (orientation: landscape) {
+  .task-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* 端末で「動きを減らす」設定にしている人への配慮 */
+@media (prefers-reduced-motion: reduce) {
+  .task .stamp.new, .points-num.bump, .cheer::before { animation: none; }
+  .confetti { display: none; }
+}
