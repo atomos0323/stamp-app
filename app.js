@@ -141,7 +141,8 @@ function readOldState(s) {
   };
 }
 
-const BONUS_NAME = '全部できたボーナス';
+const BONUS_NAME = '全部クリアボーナス';
+const OLD_BONUS_NAME = '全部できたボーナス'; // 前の版の記録を読むため
 
 // 前の版の記録を、合計ポイントを変えずに今の形に直す
 function toDailyState(s) {
@@ -159,7 +160,7 @@ function toDailyState(s) {
     });
     day.all = d.all;
     day.bonus = date === s.stamps.date ? s.stamps.bonus
-      : Math.max(0, logs.filter((h) => h.text.includes(BONUS_NAME)).reduce((sum, h) => sum + h.delta, 0));
+      : Math.max(0, logs.filter((h) => h.text.includes(OLD_BONUS_NAME)).reduce((sum, h) => sum + h.delta, 0));
     for (const h of logs) {
       if (h.text.startsWith('ごほうび: ') || h.text === 'ポイントの修正') day.tx[newId()] = { at: h.at, text: h.text, delta: h.delta };
     }
@@ -663,8 +664,8 @@ function renderHome(justStamped) {
   const special = state.tasks.filter((t) => t.special);
   const doneCount = state.tasks.filter(isDone).length;
   $('#cheer').replaceChildren(...rich(
-    allDone() ? '全部(ぜんぶ)できたね！'
-      : doneCount ? `今日(きょう)は ${doneCount}個(こ) できたよ！` : 'できたら 押(お)してね'));
+    allDone() ? '全部(ぜんぶ)クリア！'
+      : doneCount ? `今日(きょう)は ${doneCount}個(こ) クリア！` : 'クリアしたら 押(お)してね'));
   // ゲージ: できた数だけ光る(スペシャルは入れない)
   const filled = normal.filter(isDone).length;
   $('#gauge').replaceChildren(...normal.map((t, i) => el('i', { class: i < filled ? 'on' : '' })));
@@ -672,7 +673,7 @@ function renderHome(justStamped) {
   // 全部できたときのボーナスの案内(ボーナスが0の設定なら出さない)
   const won = todayLog().bonus;
   $('#bonus-note').hidden = !(won || (state.bonus && normal.length && !allDone()));
-  $('#bonus-note').replaceChildren(...rich(won ? `ボーナス\u00a0★+${won} もらったよ！` : `全部(ぜんぶ)できたら ボーナス\u00a0★+${state.bonus}`));
+  $('#bonus-note').replaceChildren(...rich(won ? `ボーナス\u00a0★+${won} もらったよ！` : `全部(ぜんぶ)クリアで ボーナス\u00a0★+${state.bonus}`));
   $('#task-grid').replaceChildren(...normal.map((t, i) => taskButton(t, i, justStamped)));
   $('#special-list').replaceChildren(...special.map((t, i) => taskButton(t, i, justStamped)));
   alignCards();
@@ -806,7 +807,7 @@ function renderCalendar() {
     count += done.length;
     const mark = day.all ? stampPicture('★', 40) : el('span', { class: 'cal-count' }, String(done.length));
     const cell = el('button', {
-      class: cls, 'aria-label': `${m}月${d}日 ${done.length}個${day.all ? ' 全部できた' : ''}`,
+      class: cls, 'aria-label': `${m}月${d}日 ${done.length}個${day.all ? ' 全部クリア' : ''}`,
       onclick: () => openDay(m, d, done, day.all),
     }, number, mark);
     if (done.some((x) => x.special)) cell.append(el('span', { class: 'cal-special' }));
@@ -822,7 +823,7 @@ function openDay(m, d, done, all) {
   const list = el('ul', { class: 'day-list' }, ...done.map((x) =>
     el('li', {}, el('span', { class: 'pic' }, pixelIcon(x.emoji)), el('span', {}, ...rich(x.label)))));
   const parts = [title];
-  if (all) parts.push(el('p', {}, ...rich('★ 全部(ぜんぶ)できた日(ひ) ★')));
+  if (all) parts.push(el('p', {}, ...rich('★ 全部(ぜんぶ)クリアした日(ひ) ★')));
   openDialog(`${m}月${d}日`, ...parts, list,
     el('div', { class: 'choices' }, el('button', { class: 'main', onclick: closeDialog }, ...rich('閉(と)じる'))));
 }
@@ -947,7 +948,7 @@ function stopConfetti() {
 }
 function celebrate() {
   const bonus = todayLog().bonus;
-  toast('全部(ぜんぶ)できたね！' + (bonus ? ` ボーナス\u00a0★+${bonus}` : ''), true, 3500);
+  toast('全部(ぜんぶ)クリア！' + (bonus ? ` ボーナス\u00a0★+${bonus}` : ''), true, 3500);
   stopConfetti();
   playFanfare(0.4); // 押した音のあとに鳴らす
   const colors = ['#ff004d', '#ffd23f', '#29adff', '#00e436', '#ff77a8', '#ffffff'];
@@ -1124,7 +1125,7 @@ function itemsPanel(title, listKey, makeNew, numberKey) {
   const notes = [el('p', { class: 'note' }, ...rich(numberKey === 'points' ? '★の数字は、1回でもらえるポイントです。' : '★の数字は、交換に必要なポイントです。')),
     el('p', { class: 'note' }, '漢字のすぐあとに ( ) で読みを書くと、ルビになります。例: 練習(れんしゅう)'),
     el('p', { class: 'note' }, '改行してもよい所に空白を入れてください(空白は画面には出ません)。絵は、押すと変えられます。')];
-  if (numberKey === 'points') notes.push(el('p', { class: 'note' }, '「スペシャル」は、ない日もあるボーナスです。「全部できたね」の数には入りません。'));
+  if (numberKey === 'points') notes.push(el('p', { class: 'note' }, '「スペシャル」は、ない日もあるボーナスです。「全部クリア」の数には入りません。'));
   return panel(title, ...notes, ...rows,
     el('div', { class: 'row' }, el('button', { class: 'p-btn', onclick: () => { state[listKey].push(makeNew()); save(); render(); } }, `＋ ${title}を増やす`)));
 }
@@ -1140,7 +1141,7 @@ function pickEmoji(find) {
 
 function partyPanel() {
   const number = el('input', {
-    class: 'number-input', value: state.bonus, inputmode: 'numeric', 'aria-label': '全部できた日のボーナス',
+    class: 'number-input', value: state.bonus, inputmode: 'numeric', 'aria-label': '全部クリアした日のボーナス',
     onchange: (e) => {
       const text = e.target.value.normalize('NFKC').trim();
       if (/^\d+$/.test(text)) state.bonus = toCount(text, 0);
@@ -1155,8 +1156,8 @@ function partyPanel() {
     onclick: () => { state.sound = !state.sound; save(); render(); playPon(); },
   }, state.sound ? '鳴らす' : '鳴らさない');
   return panel('お祝いと音',
-    el('div', { class: 'row' }, el('span', { class: 'grow' }, '全部できた日のボーナス'), el('label', {}, pointStar(), ' ', number)),
-    el('p', { class: 'note' }, '0にすると、紙吹雪だけになります。スペシャルは、できていなくても大丈夫です。'),
+    el('div', { class: 'row' }, el('span', { class: 'grow' }, '全部クリアした日のボーナス'), el('label', {}, pointStar(), ' ', number)),
+    el('p', { class: 'note' }, '0にすると、紙吹雪だけになります。スペシャルは、クリアしていなくても大丈夫です。'),
     el('div', { class: 'row' }, el('span', { class: 'grow' }, '音'), sound),
     el('div', { class: 'row' }, el('span', { class: 'grow' }, '試しに聞く'),
       el('button', { class: 'p-btn', 'data-quiet': '', disabled: !state.sound, onclick: playPon }, '押した音'),
